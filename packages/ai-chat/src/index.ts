@@ -403,23 +403,27 @@ export function toPiDurableTool(
         : { type: "object", properties: {}, additionalProperties: true },
     replay: options?.replay ?? "unsafe",
     executionMode: "sequential",
-    prepareArguments: (rawArgs: unknown) => {
-      const parsed = chatTool.inputSchema.parse(rawArgs ?? {});
-      return JSON.parse(JSON.stringify(parsed ?? {})) as JsonObject;
-    },
     execute: async (args, api, context): Promise<ToolExecutionResult> => {
+      // Pi validates the wire arguments against the input schema. Apply Zod
+      // once here, so transforms produce handler values, never wire values.
+      const parsed = await chatTool.inputSchema.safeParseAsync(args ?? {});
+      if (!parsed.success) {
+        return {
+          isError: true,
+          output: [{ type: "text", text: parsed.error.message }],
+        };
+      }
       if (!chatTool.execute) {
         return {
           output: [{ type: "text", text: "null" }],
           details: null,
         };
       }
-      const parsed = chatTool.inputSchema.parse(args ?? {});
       const signal =
         options?.abortSignal && context.abortSignal
           ? AbortSignal.any([options.abortSignal, context.abortSignal])
           : (options?.abortSignal ?? context.abortSignal);
-      const output = await chatTool.execute(parsed, {
+      const output = await chatTool.execute(parsed.data, {
         toolCallId: api.callId,
         abortSignal: signal,
       });
