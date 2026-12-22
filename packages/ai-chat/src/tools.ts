@@ -204,6 +204,27 @@ function isOptionalZodSchema(schema: z.ZodTypeAny): boolean {
   return false;
 }
 
+function lengthBounds(
+  checks: readonly { kind: string; value?: number }[],
+  unit: "Length" | "Items",
+) {
+  let min: number | undefined;
+  let max: number | undefined;
+  for (const { kind, value } of checks) {
+    if (value === undefined) continue;
+    if (kind === "min" || kind === "length") {
+      min = Math.max(min ?? value, value);
+    }
+    if (kind === "max" || kind === "length") {
+      max = Math.min(max ?? value, value);
+    }
+  }
+  return {
+    ...(min !== undefined && { [`min${unit}`]: min }),
+    ...(max !== undefined && { [`max${unit}`]: max }),
+  };
+}
+
 /** Convert a Zod schema into a JSON Schema object accepted by Pi Durable and @earendil-works/pi-schema. */
 export function zodToJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
   const def = (
@@ -220,7 +241,10 @@ export function zodToJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
         values?: readonly string[] | Record<string, string | number>;
         value?: unknown;
         options?: readonly z.ZodTypeAny[];
-        checks?: Array<{ kind: string; value?: number }>;
+        checks?: Array<{ kind: string; value?: number; inclusive?: boolean }>;
+        minLength?: { value: number } | null;
+        maxLength?: { value: number } | null;
+        exactLength?: { value: number } | null;
       };
     }
   )._def;
@@ -258,10 +282,25 @@ export function zodToJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
       });
     }
     case "ZodString":
-      return withDesc({ type: "string" });
+      return withDesc({
+        type: "string",
+        ...lengthBounds(def?.checks ?? [], "Length"),
+      });
     case "ZodNumber": {
       const isInt = def?.checks?.some((c) => c.kind === "int") ?? false;
-      return withDesc({ type: isInt ? "integer" : "number" });
+      const bounds: Record<string, number> = {};
+      for (const { kind, value, inclusive } of def?.checks ?? []) {
+        if (value === undefined || !Number.isFinite(value)) continue;
+        if (kind === "min") {
+          const key = inclusive === false ? "exclusiveMinimum" : "minimum";
+          bounds[key] = Math.max(bounds[key] ?? value, value);
+        }
+        if (kind === "max") {
+          const key = inclusive === false ? "exclusiveMaximum" : "maximum";
+          bounds[key] = Math.min(bounds[key] ?? value, value);
+        }
+      }
+      return withDesc({ type: isInt ? "integer" : "number", ...bounds });
     }
     case "ZodBoolean":
       return withDesc({ type: "boolean" });
@@ -288,6 +327,14 @@ export function zodToJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
       return withDesc({
         type: "array",
         items: def?.type ? zodToJsonSchema(def.type) : {},
+        ...lengthBounds(
+          [
+            { kind: "min", value: def?.minLength?.value },
+            { kind: "max", value: def?.maxLength?.value },
+            { kind: "length", value: def?.exactLength?.value },
+          ],
+          "Items",
+        ),
       });
     case "ZodRecord":
       return withDesc({
