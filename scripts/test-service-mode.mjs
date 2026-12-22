@@ -44,7 +44,8 @@ let failed = 0;
 
 async function check(label, url, expectStatus = 200, opts = {}) {
   const method = opts.method ?? "GET";
-  const expectBodyKey = opts.expectBodyKey ?? "status";
+  const expectBodyKey =
+    opts.expectBodyKey === undefined ? "status" : opts.expectBodyKey;
   const reqBody = opts.body ?? undefined;
   const headers = opts.headers ?? {};
   try {
@@ -126,11 +127,11 @@ async function testApi() {
   console.log("[API container :5002]");
   await check("GET /health", `${SPLIT.api}/health`);
   await check("GET /ready", `${SPLIT.api}/ready`);
-  await check("POST /webhooks/example", `${SPLIT.api}/webhooks/example`, 200, {
+  await check("POST /webhooks/example", `${SPLIT.api}/webhooks/example`, 404, {
     method: "POST",
     body: JSON.stringify({ event_id: "test-001", type: "test" }),
     headers: { "Content-Type": "application/json" },
-    expectBodyKey: "received",
+    expectBodyKey: null,
   });
 }
 

@@ -20,7 +20,9 @@ Velobase Harness 按三个 runtime 边界设计，但默认部署路径是 **Web
 
 - `GET /health`
 - `GET /ready`
-- `POST /webhooks/example`
+- `POST /webhooks/example` 仅在设置 `EXAMPLE_WEBHOOK_SECRET` 后启用，否则返回 404。
+  对实际发送的原始请求体计算 HMAC-SHA256，将十六进制签名放入 `x-webhook-signature`。
+  签名后不要重新序列化 JSON。示例仅在单个进程内记录事件 ID，生产环境请使用服务商的签名协议和持久化去重机制。
 
 Stripe、NowPayments、Telegram、Resend、Lark、NextAuth、AI Chat 和 tRPC HTTP 入口当前都在 `src/app/api/**` 下，由 Web 服务承接。
 

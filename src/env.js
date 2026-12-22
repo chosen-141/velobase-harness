@@ -47,6 +47,7 @@ export const env = createEnv({
     API_PORT: port.optional().default("3002"),
     WORKER_PORT: port.optional().default("3001"),
     WEBHOOK_URL: z.string().url().optional(),
+    EXAMPLE_WEBHOOK_SECRET: z.string().optional(),
     PASSWORD_LOGIN_SEED_PASSWORD: z.string().min(12).optional(),
     COOKIE_SECURE: z
       .enum(["true", "false"])
@@ -325,6 +326,7 @@ export const env = createEnv({
     API_PORT: process.env.API_PORT,
     WORKER_PORT: process.env.WORKER_PORT,
     WEBHOOK_URL: process.env.WEBHOOK_URL,
+    EXAMPLE_WEBHOOK_SECRET: process.env.EXAMPLE_WEBHOOK_SECRET,
     PASSWORD_LOGIN_SEED_PASSWORD: process.env.PASSWORD_LOGIN_SEED_PASSWORD,
     COOKIE_SECURE: process.env.COOKIE_SECURE,
     AUTH_DISCORD_ID: process.env.AUTH_DISCORD_ID,

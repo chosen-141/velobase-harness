@@ -21,7 +21,11 @@ Current Hono API routes are intentionally minimal:
 
 - `GET /health`
 - `GET /ready`
-- `POST /webhooks/example`
+- `POST /webhooks/example` returns 404 unless `EXAMPLE_WEBHOOK_SECRET` is set.
+  Send the hex HMAC-SHA256 of the exact request bytes in `x-webhook-signature`.
+  Sign the serialized JSON once and send it unchanged. The example remembers
+  event IDs in one process only. Use your provider's signing protocol and
+  durable deduplication for a production integration.
 
 Stripe, NowPayments, Telegram, Resend, Lark, NextAuth, AI Chat, and tRPC HTTP entrypoints currently live under `src/app/api/**` and run in the Web service.
 

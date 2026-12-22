@@ -11,7 +11,8 @@ import { cors } from "hono/cors";
 import { logger as honoLogger } from "hono/logger";
 import { createLogger } from "@/lib/logger";
 import { healthRoutes } from "./routes/health";
-import { exampleWebhookRoutes } from "./routes/webhooks/example";
+import { env } from "@/env";
+import { createExampleWebhookRoutes } from "./routes/webhooks/example";
 
 const log = createLogger("api");
 
@@ -37,7 +38,10 @@ export function createApiApp(): Hono {
 
   // --- Routes ---------------------------------------------------------------
   app.route("/", healthRoutes);
-  app.route("/webhooks", exampleWebhookRoutes);
+  app.route(
+    "/webhooks",
+    createExampleWebhookRoutes(env.EXAMPLE_WEBHOOK_SECRET),
+  );
 
   return app;
 }
